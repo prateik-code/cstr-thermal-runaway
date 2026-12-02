@@ -6,19 +6,14 @@ Developed using Python (`scipy.integrate.solve_ivp`, `numpy`, `matplotlib`).
 
 ## Problem Overview
 
-In industrial exothermic reactions of liquids, there is a high risk of thermal runaway when internal heat production outpaces heat removal by the cooling jacket due to:
+In exothermic liquid-phase processes—ranging from industrial peroxide synthesis to continuously replenished semiconductor wet-chemical wafer cleaning baths (such as RCA $\text{SC-1}$ and $\text{SC-2}$ mixtures)—there is a severe risk of thermal runaway when internal heat generation outpaces boundary cooling. This instability arises from the competition between two competing thermal mechanisms:
 
+* **Exponential heat generation** governed by the Arrhenius equation:
+  $$k(T) = A \exp\left(-\frac{E_a}{RT}\right)$$
+* **Linear heat removal** through the external cooling jacket:
+  $$\dot{Q}_{\text{cooling}} = \frac{UA(T - T_{\text{cool}})}{V}$$
 
-Exponential heat generation governed by the Arrhenius equation
-$$
-  k(T) = A \exp\left(-\frac{E_a}{RT}\right)
-  $$
-Linear removal of heat by cooling jacket
-		
-
-$$
-  \dot{Q}_{\text{cooling}} = \frac{UA(T - T_{\text{cool}})}{V}
-  $$
+This coupled mass-and-energy balance also represents the canonical Semenov thermal runaway framework used to model Arrhenius self-heating in electrochemical energy storage systems, such as exothermic Solid Electrolyte Interphase (SEI) decomposition in lithium-ion cells and thermal management loops in circulating redox flow reservoirs.
 
 
 ## Governing Equations
@@ -52,14 +47,14 @@ $$
 Where:
 
 
-$ \frac{q}{V}(T_{\text{feed}} - T) $ (Sensible Flow): The net temperature change from cold fluid entering at $ T_feed $ and hot fluid leaving at the current reactor temperature at T
+$ \frac{q}{V}(T_{\text{feed}} - T) $ (Sensible Flow): The net temperature change from cold fluid entering at $T_{\text{feed}}$ and hot fluid leaving at the current reactor temperature at T
 
 
 $ \frac{(-\Delta H) \cdot k(T) C_A}{\rho C_p} $ (Reaction Heat Generation): The heat that is released per liter by the exothermic cycle. The negative sign is present as $ \Delta H $ is negative for exothermic reactions so adding the negative sign gives a positive temperature rise.
 .
 
 
-$ \frac{UA(T - T_{\text{cool}})}{\rho C_p V} $ (Cooling Jacket Dissipation): Heat conducted across the steel wall into the coolign fluid according to Newton's Law of Cooling.
+$ \frac{UA(T - T_{\text{cool}})}{\rho C_p V} $ (Cooling Jacket Dissipation): Heat conducted across the steel wall into the cooling fluid according to Newton's Law of Cooling.
 
 
 $ \rho C_p $ (Thermal Inertia): The volumetric heat capacity of water that resists rapid temperature shifts(4184 J/(L $ \cdot $ K))
@@ -74,8 +69,6 @@ The Mass Balance needs k(T), which depends on the current temperature from the E
 The Energy Balance needs the reaction rate($k(T) C_A$), which depends on the concentration from the Mass Balance.
 
 The mutual coupling is why the differential equations are non-linear and require numerical integration(using solve_ivp).
-
-System Parameters and Operating Conditions
 
 ## System Parameters & Operating Conditions
 
@@ -132,10 +125,11 @@ python cstr_simulation.py
 
 ### 2. The Thermal Runaway Spike ($t \approx 17.5\text{ to } 19\text{ min}$)
 * **The Arrhenius Tipping Point:** Around $17.5\text{ minutes}$, the core temperature surpasses $\sim 330\text{ K}$. At this point, exponential heat generation outpaces the linear heat removal capacity of the jacket ($UA(T - T_{\text{cool}})$).
-* **Thermal Explosion:** The accumulated $3.2\text{ mol/L}$ reservoir of $H_2O_2$ rapidly decomposes. Core temperature rises almost vertically from $325\text{ K}$ to nearly $395\text{ K}$ in less than two minutes, reaching temperatrues much higher than the aqueous boiling limit of $373.15\text{ K}$ ($100^\circ\text{C}$).
+* **Thermal Explosion:** The accumulated $3.2\text{ mol/L}$ reservoir of $H_2O_2$ rapidly decomposes. Core temperature rises almost vertically from $325\text{ K}$ to nearly $395\text{ K}$ in less than two minutes, reaching temperatures much higher than the aqueous boiling limit of $373.15\text{ K}$ ($100^\circ\text{C}$).
+**Materials Processing & Battery Parallel:** In a semiconductor wet bench, crossing this thermal threshold triggers rapid oxidant exhaustion, uncontrolled silicon oxide etch-rate drift, and vapor-evolution hazards—directly mirroring the exothermic electrolyte and SEI decomposition cascades seen in battery thermal runaway.
 
 ### 3. Reactant Depletion & Upper "Ignited" Steady State ($t > 20\text{ min}$)
-* **Flash Consumption:** Reactant concentration plummets from $3.2\text{ mol/L}$ to virtually zero ($\approx 0.02\text{ mol/L}$) as the decomposition rate becomeses nearly instantaneous.
+* **Flash Consumption:** Reactant concentration plummets from $3.2\text{ mol/L}$ to virtually zero ($\approx 0.02\text{ mol/L}$) as the decomposition rate becomes nearly instantaneous.
 * **High-Temperature Plateau:** With the inventory exhausted, the system transitions to an ignited upper steady-state branch. Fresh incoming peroxide decomposes immediately upon entering, sustaining an elevated vessel temperature around $406\text{ K}$ ($133^\circ\text{C}$) where jacket cooling and outflow heat losses finally balance fresh feed generation.
 
 ---
@@ -144,8 +138,9 @@ python cstr_simulation.py
 
 * **False Sense of Security During Induction:** The long induction period ($\sim 16\text{ minutes}$) illustrates why thermal runaways are industrially hazardous. The slow initial temperature rise gives operators a false impression of stability while reactant inventory silently accumulates to critical levels.
 * **Boiling & Overpressurization Risk:** Reaching $406\text{ K}$ means a real aqueous system would violently boil, generating rapid steam and non-condensable oxygen gas ($O_2$), risking catastrophic vessel overpressurization if relief vents are undersized.
+
 * **Safety Recommendations:**
-  1. **Early Trigger Interlocks:** Emergency shutdown protocols cannot wait for boiling temperatures; automated emergency feed shutoffs must trigger early during the induction curve (e.g., if $T > 325\text{ K}$ or if $\frac{dT}{dt} > 2.0\text{ K/min}$).
+  1. **Early Trigger Interlocks:** Emergency shutdown protocols cannot wait for boiling temperatures; automated emergency feed shutoffs must trigger early during the induction curve (e.g., if $T > 325\text{ K}$ or if $\frac{dT}{dt} > 2.0\text{ K/min}$)—the same rate-of-rise detection principle used in Battery Management Systems (BMS) and semiconductor wet-bench process controllers to arrest thermal runaway before ignition.
   2. **Increased Heat Transfer Margin:** The baseline jacket capacity ($UA = 3000\text{ J/(min}\cdot\text{K)}$) is insufficient to prevent ignition under this feed rate. Preventing runaway requires either pre-cooling the feed, lowering feed concentration, or expanding heat exchange area.
 
 ## References
@@ -153,7 +148,8 @@ python cstr_simulation.py
 1. **Fogler, H. S.** (2016). *Elements of Chemical Reaction Engineering* (5th ed.). Prentice Hall. (Chapter 8: Steady-State Nonisothermal Reactor Design & Multiple Steady States).
 2. **Levenspiel, O.** (1999). *Chemical Reaction Engineering* (3rd ed.). John Wiley & Sons.
 3. **NIST Chemistry WebBook**. *Hydrogen Peroxide Decomposition Thermochemistry & Reaction Kinetics*, SRD 69.
-
+4. **Kern, W. (Ed.)** (2018). *Handbook of Semiconductor Wafer Cleaning Technology* (2nd ed.). William Andrew / Elsevier.
+5. **Spotnitz, R., & Franklin, J.** (2003). Abuse behavior of high-power, lithium-ion cells. *Journal of Power Sources*, 113(1), 81–100.
 ---
 
 ## License
