@@ -4,6 +4,7 @@
 
 Developed using Python (`scipy.integrate.solve_ivp`, `numpy`, `matplotlib`). 
 
+**[Read the Full Technical Brief & Safety Analysis (PDF)](cstr_technical_brief.pdf)**
 ## Problem Overview
 
 In exothermic liquid-phase processes—ranging from industrial peroxide synthesis to continuously replenished semiconductor wet-chemical wafer cleaning baths (such as RCA $\text{SC-1}$ and $\text{SC-2}$ mixtures)—there is a severe risk of thermal runaway when internal heat generation outpaces boundary cooling. This instability arises from the competition between two competing thermal mechanisms:
